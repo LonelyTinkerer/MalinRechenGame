@@ -1,23 +1,47 @@
 
 /* ---------- the arithmetic exercises ---------- */
 // each level makes one task: [shown text, answer]
-function plusMinus(max,minA){if(Math.random()<.5){const a=ri(minA||1,max-2),b=ri(1,max-a);return[a+' + '+b,a+b]}const a=ri(Math.max(3,(minA||1)*2),max),b=ri(1,a-1);return[a+' − '+b,a-b]}
-function times(rows){const a=rows[ri(0,rows.length-1)],b=ri(1,10);return Math.random()<.5?[a+' · '+b,a*b]:[b+' · '+a,a*b]}
+// minus: a − b with a up to max; plus: a + b up to max; minusShare = how often it is a minus task
+function minus(max){const lo=max<=10?2:max<=20?9:max<=100?20:200,a=ri(Math.max(2,lo),max),b=ri(1,a-1);return[a+' − '+b,a-b]}
+function plus(max){const lo=max<=20?1:max<=100?10:100,a=ri(lo,max-2),b=ri(1,max-a);return[a+' + '+b,a+b]}
+function plusMinus(max,minusShare){return Math.random()<(minusShare||.6)?minus(max):plus(max)}
+// times and division from the rows; tens=true multiplies one factor by 10 (40 · 6, 240 : 6)
+function times(rows,tens){let a=rows[ri(0,rows.length-1)],b=ri(1,10);if(tens)Math.random()<.5?a*=10:b*=10;return Math.random()<.5?[a+' · '+b,a*b]:[b+' · '+a,a*b]}
+function divide(rows,tens){let a=rows[ri(0,rows.length-1)],b=ri(1,10);if(tens)b*=10;return[a*b+' : '+a,b]}
+function timesDiv(rows,tens){return Math.random()<.5?divide(rows,tens):times(rows,tens)}
+const SMALL=[2,5,10],ALL=[2,3,4,5,6,7,8,9,10];
+const CATS=[
+ {id:'pm',tab:'+ und −',title:'Plus und Minus'},
+ {id:'m',tab:'nur −',title:'Nur Minus'},
+ {id:'md',tab:'· und :',title:'Mal und Durch'},
+ {id:'d',tab:'nur :',title:'Nur Durch'},
+ {id:'x',tab:'Mix',title:'Alles gemischt'}];
 const LEVELS=[
- {name:'Plus bis 10',make:()=>{const a=ri(1,8),b=ri(1,10-a);return[a+' + '+b,a+b]}},
- {name:'Plus & Minus bis 20',make:()=>plusMinus(20)},
- {name:'Plus & Minus bis 100',make:()=>plusMinus(100,10)},
- {name:'Plus & Minus bis 1000',make:()=>{if(Math.random()<.4){const t=plusMinus(100,10);return[t[0].replace(/\d+/g,d=>d*10),t[1]*10]}return plusMinus(1000,100)}},
- {name:'2er-, 5er- und 10er-Reihe',make:()=>times([2,5,10])},
- {name:'Einmaleins: alle Reihen',make:()=>times([2,3,4,5,6,7,8,9,10])},
- {name:'Alles gemischt',make:()=>{const r=Math.random();return r<.35?plusMinus(100,10):r<.5?plusMinus(1000,100):times([2,3,4,5,6,7,8,9,10])}}];
+ {id:'pm10',cat:'pm',name:'Plus & Minus bis 10',make:()=>plusMinus(10)},
+ {id:'pm20',cat:'pm',name:'Plus & Minus bis 20',make:()=>plusMinus(20)},
+ {id:'pm100',cat:'pm',name:'Plus & Minus bis 100',make:()=>plusMinus(100)},
+ {id:'pm1000',cat:'pm',name:'Plus & Minus bis 1000',make:()=>{if(Math.random()<.4){const t=plusMinus(100);return[t[0].replace(/\d+/g,d=>d*10),t[1]*10]}return plusMinus(1000)}},
+ {id:'m10',cat:'m',name:'Minus bis 10',make:()=>minus(10)},
+ {id:'m20',cat:'m',name:'Minus bis 20',make:()=>minus(20)},
+ {id:'m100',cat:'m',name:'Minus bis 100',make:()=>minus(100)},
+ {id:'m1000',cat:'m',name:'Minus bis 1000',make:()=>{if(Math.random()<.4){const t=minus(100);return[t[0].replace(/\d+/g,d=>d*10),t[1]*10]}return minus(1000)}},
+ {id:'md1',cat:'md',name:'2er-, 5er-, 10er-Reihe',make:()=>timesDiv(SMALL)},
+ {id:'md2',cat:'md',name:'Alle Reihen (Einmaleins)',make:()=>timesDiv(ALL)},
+ {id:'md3',cat:'md',name:'Mit Zehnern (40 · 6)',make:()=>timesDiv(ALL,true)},
+ {id:'d1',cat:'d',name:'Durch: 2er, 5er, 10er',make:()=>divide(SMALL)},
+ {id:'d2',cat:'d',name:'Durch: alle Reihen',make:()=>divide(ALL)},
+ {id:'d3',cat:'d',name:'Durch mit Zehnern (240 : 6)',make:()=>divide(ALL,true)},
+ {id:'x1',cat:'x',name:'Mix leicht',make:()=>Math.random()<.5?plusMinus(20):timesDiv(SMALL)},
+ {id:'x2',cat:'x',name:'Mix mittel',make:()=>Math.random()<.5?plusMinus(100):timesDiv(ALL)},
+ {id:'x3',cat:'x',name:'Mix schwer',make:()=>Math.random()<.5?plusMinus(1000):timesDiv(ALL,Math.random()<.5)}];
+const starKey=(p,lv)=>p.id+'_'+LEVELS[lv].id;
 const N_TASKS=10;
 function makeSet(lv){const out=[],seen=new Set();let guard=0;while(out.length<N_TASKS&&guard++<500){const t=LEVELS[lv].make();if(!seen.has(t[0])){seen.add(t[0]);out.push(t)}}return out}
 
 function rechnenScene(p,lv){const tasks=makeSet(lv);let i=0,inp='',tries=0,mistakes=0,phase='ask',wait=0,shake=0,t=0,solved=0,earned=0,retried=0;
  const praise=['Super!','Toll gemacht!','Richtig!','Bravo, Malin!','Genau!','Spitze!'];let say='Tippe die Antwort ein.';
  function next(){i++;inp='';tries=0;if(i>=tasks.length)finish();else{phase='ask';say=['Und jetzt die nächste!','Weiter so!','Du schaffst das!'][ri(0,2)]}}
- function finish(){phase='done';earned=mistakes===0?3:mistakes<=2?2:1;const k=p.id+lv;if(!(save.stars[k]>=earned))save.stars[k]=earned;save.tickets[p.id]=(save.tickets[p.id]||0)+1;persist();fanfare()}
+ function finish(){phase='done';earned=mistakes===0?3:mistakes<=2?2:1;const k=starKey(p,lv);if(!(save.stars[k]>=earned))save.stars[k]=earned;save.tickets[p.id]=(save.tickets[p.id]||0)+1;persist();fanfare()}
  function ok(){if(phase!=='ask'||!inp)return;const cur=tasks[i];
   if(+inp===cur[1]){solved++;phase='right';wait=.8;say=praise[ri(0,praise.length-1)];ding()}
   else{tries++;mistakes++;shake=.4;beep(150,.25,'sawtooth');

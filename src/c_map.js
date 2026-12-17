@@ -5,7 +5,7 @@ const PLACES=[
  {id:'ski',name:'Skihang',sub:'Skifahren',x:385,y:120,col:'#2f7fb5',outfit:'ski',game:'Ski-Slalom'},
  {id:'turnen',name:'Turnhalle',sub:'Turnverein',x:345,y:470,col:'#d63384',outfit:'turnen',game:'Trampolin'}];
 const placeById=id=>PLACES.find(p=>p.id===id);
-const placeStars=id=>LEVELS.reduce((a,_,i)=>a+(save.stars[id+i]||0),0);
+const placeStars=id=>LEVELS.reduce((a,_,i)=>a+(save.stars[starKey({id},i)]||0),0);
 let mapPos={x:240,y:660};
 
 function snow(t,n,a){g.fillStyle=`rgba(255,255,255,${a||.8})`;for(let i=0;i<(n||40);i++){const x=(i*97.3+Math.sin(t*.8+i)*18)%W,y=(i*53.7+t*(30+i%5*8))%H;g.beginPath();g.arc(x,y,1.5+i%3,0,7);g.fill()}}
@@ -84,13 +84,14 @@ function placeBg(p,t){
 function placeScene(p){let t=0;return{draw(dt){t+=dt;placeBg(p,t);
  g.fillStyle='rgba(255,255,255,.82)';g.fillRect(0,52,W,560);
  const n=save.tickets[p.id]||0;
- text('Plus & Minus',20,76,18,p.col,'left');text('Mal-Rechnen',20,354,18,p.col,'left');
- LEVELS.forEach((L,i)=>{const y=i<4?92+i*58:370+(i-4)*58;button(L.name,14,y,310,50,()=>go(rechnenScene(p,i)),i<4?p.col:'#14304a',18);stars(400,y+25,save.stars[p.id+i]||0,12)});
+ const cat=save.cat||'pm';
+ CATS.forEach((c,j)=>{const on=c.id===cat,x=8+j*93;btns.push({x,y:62,w:89,h:50,fn:()=>{save.cat=c.id;persist()}});rr(x,62,89,50,12,on?p.col:'#fff',p.col,3);text(c.tab,x+44.5,88,c.tab.length>4?17:24,on?'#fff':p.col)});
+ text(CATS.find(c=>c.id===cat).title,240,140,24,'#14304a');
+ LEVELS.forEach((L,i)=>{if(L.cat!==cat)return;const k=LEVELS.filter((M,j)=>M.cat===cat&&j<i).length,y=168+k*90;button(L.name,14,y,320,74,()=>go(rechnenScene(p,i)),p.col,19);stars(400,y+37,save.stars[starKey(p,i)]||0,14)});
  const ok=n>0;button(ok?'🎁 '+p.game+' spielen ('+n+')':'🎁 '+p.game,14,560,452,60,()=>startReward(p),ok?'#2f9e44':'#8a96a0',22,!ok);
  if(!ok)bubble('Löse eine Übung – dann darfst du '+p.game+' spielen!',150,632,300,14,null);else bubble('Juhu, du hast '+n+'× '+p.game+' verdient!',150,632,300,14,null);
  malin(70,712,.55,0,p.outfit,p.id==='chor'?'book':p.id==='turnen'&&Math.sin(t*3)>.6?'up':'walk');
- topbar(p.name+' – '+p.sub,'⭐ '+placeStars(p.id)+'/'+LEVELS.length*3)},
- key(k){if(k>='1'&&k<='7')go(rechnenScene(p,+k-1))}}}
+ topbar(p.name+' – '+p.sub,'⭐ '+placeStars(p.id)+'/'+LEVELS.length*3)}}}
 
 const REWARD={ski:()=>skiScene(),chor:()=>chorScene(),turnen:()=>trampScene()};
 function startReward(p){if(!(save.tickets[p.id]>0))return;save.tickets[p.id]--;persist();go(REWARD[p.id]())}

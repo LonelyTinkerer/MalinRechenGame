@@ -137,7 +137,7 @@ const PLACES=[
  {id:'ski',name:'Skihang',sub:'Skifahren',x:385,y:120,col:'#2f7fb5',outfit:'ski',game:'Ski-Slalom'},
  {id:'turnen',name:'Turnhalle',sub:'Turnverein',x:345,y:470,col:'#d63384',outfit:'turnen',game:'Trampolin'}];
 const placeById=id=>PLACES.find(p=>p.id===id);
-const placeStars=id=>LEVELS.reduce((a,_,i)=>a+(save.stars[id+i]||0),0);
+const placeStars=id=>LEVELS.reduce((a,_,i)=>a+(save.stars[starKey({id},i)]||0),0);
 let mapPos={x:240,y:660};
 
 function snow(t,n,a){g.fillStyle=`rgba(255,255,255,${a||.8})`;for(let i=0;i<(n||40);i++){const x=(i*97.3+Math.sin(t*.8+i)*18)%W,y=(i*53.7+t*(30+i%5*8))%H;g.beginPath();g.arc(x,y,1.5+i%3,0,7);g.fill()}}
@@ -216,13 +216,14 @@ function placeBg(p,t){
 function placeScene(p){let t=0;return{draw(dt){t+=dt;placeBg(p,t);
  g.fillStyle='rgba(255,255,255,.82)';g.fillRect(0,52,W,560);
  const n=save.tickets[p.id]||0;
- text('Plus & Minus',20,76,18,p.col,'left');text('Mal-Rechnen',20,354,18,p.col,'left');
- LEVELS.forEach((L,i)=>{const y=i<4?92+i*58:370+(i-4)*58;button(L.name,14,y,310,50,()=>go(rechnenScene(p,i)),i<4?p.col:'#14304a',18);stars(400,y+25,save.stars[p.id+i]||0,12)});
+ const cat=save.cat||'pm';
+ CATS.forEach((c,j)=>{const on=c.id===cat,x=8+j*93;btns.push({x,y:62,w:89,h:50,fn:()=>{save.cat=c.id;persist()}});rr(x,62,89,50,12,on?p.col:'#fff',p.col,3);text(c.tab,x+44.5,88,c.tab.length>4?17:24,on?'#fff':p.col)});
+ text(CATS.find(c=>c.id===cat).title,240,140,24,'#14304a');
+ LEVELS.forEach((L,i)=>{if(L.cat!==cat)return;const k=LEVELS.filter((M,j)=>M.cat===cat&&j<i).length,y=168+k*90;button(L.name,14,y,320,74,()=>go(rechnenScene(p,i)),p.col,19);stars(400,y+37,save.stars[starKey(p,i)]||0,14)});
  const ok=n>0;button(ok?'🎁 '+p.game+' spielen ('+n+')':'🎁 '+p.game,14,560,452,60,()=>startReward(p),ok?'#2f9e44':'#8a96a0',22,!ok);
  if(!ok)bubble('Löse eine Übung – dann darfst du '+p.game+' spielen!',150,632,300,14,null);else bubble('Juhu, du hast '+n+'× '+p.game+' verdient!',150,632,300,14,null);
  malin(70,712,.55,0,p.outfit,p.id==='chor'?'book':p.id==='turnen'&&Math.sin(t*3)>.6?'up':'walk');
- topbar(p.name+' – '+p.sub,'⭐ '+placeStars(p.id)+'/'+LEVELS.length*3)},
- key(k){if(k>='1'&&k<='7')go(rechnenScene(p,+k-1))}}}
+ topbar(p.name+' – '+p.sub,'⭐ '+placeStars(p.id)+'/'+LEVELS.length*3)}}}
 
 const REWARD={ski:()=>skiScene(),chor:()=>chorScene(),turnen:()=>trampScene()};
 function startReward(p){if(!(save.tickets[p.id]>0))return;save.tickets[p.id]--;persist();go(REWARD[p.id]())}
@@ -233,23 +234,47 @@ function rewardButtons(id){const p=placeById(id),n=save.tickets[id]||0;
 
 /* ---------- the arithmetic exercises ---------- */
 // each level makes one task: [shown text, answer]
-function plusMinus(max,minA){if(Math.random()<.5){const a=ri(minA||1,max-2),b=ri(1,max-a);return[a+' + '+b,a+b]}const a=ri(Math.max(3,(minA||1)*2),max),b=ri(1,a-1);return[a+' − '+b,a-b]}
-function times(rows){const a=rows[ri(0,rows.length-1)],b=ri(1,10);return Math.random()<.5?[a+' · '+b,a*b]:[b+' · '+a,a*b]}
+// minus: a − b with a up to max; plus: a + b up to max; minusShare = how often it is a minus task
+function minus(max){const lo=max<=10?2:max<=20?9:max<=100?20:200,a=ri(Math.max(2,lo),max),b=ri(1,a-1);return[a+' − '+b,a-b]}
+function plus(max){const lo=max<=20?1:max<=100?10:100,a=ri(lo,max-2),b=ri(1,max-a);return[a+' + '+b,a+b]}
+function plusMinus(max,minusShare){return Math.random()<(minusShare||.6)?minus(max):plus(max)}
+// times and division from the rows; tens=true multiplies one factor by 10 (40 · 6, 240 : 6)
+function times(rows,tens){let a=rows[ri(0,rows.length-1)],b=ri(1,10);if(tens)Math.random()<.5?a*=10:b*=10;return Math.random()<.5?[a+' · '+b,a*b]:[b+' · '+a,a*b]}
+function divide(rows,tens){let a=rows[ri(0,rows.length-1)],b=ri(1,10);if(tens)b*=10;return[a*b+' : '+a,b]}
+function timesDiv(rows,tens){return Math.random()<.5?divide(rows,tens):times(rows,tens)}
+const SMALL=[2,5,10],ALL=[2,3,4,5,6,7,8,9,10];
+const CATS=[
+ {id:'pm',tab:'+ und −',title:'Plus und Minus'},
+ {id:'m',tab:'nur −',title:'Nur Minus'},
+ {id:'md',tab:'· und :',title:'Mal und Durch'},
+ {id:'d',tab:'nur :',title:'Nur Durch'},
+ {id:'x',tab:'Mix',title:'Alles gemischt'}];
 const LEVELS=[
- {name:'Plus bis 10',make:()=>{const a=ri(1,8),b=ri(1,10-a);return[a+' + '+b,a+b]}},
- {name:'Plus & Minus bis 20',make:()=>plusMinus(20)},
- {name:'Plus & Minus bis 100',make:()=>plusMinus(100,10)},
- {name:'Plus & Minus bis 1000',make:()=>{if(Math.random()<.4){const t=plusMinus(100,10);return[t[0].replace(/\d+/g,d=>d*10),t[1]*10]}return plusMinus(1000,100)}},
- {name:'2er-, 5er- und 10er-Reihe',make:()=>times([2,5,10])},
- {name:'Einmaleins: alle Reihen',make:()=>times([2,3,4,5,6,7,8,9,10])},
- {name:'Alles gemischt',make:()=>{const r=Math.random();return r<.35?plusMinus(100,10):r<.5?plusMinus(1000,100):times([2,3,4,5,6,7,8,9,10])}}];
+ {id:'pm10',cat:'pm',name:'Plus & Minus bis 10',make:()=>plusMinus(10)},
+ {id:'pm20',cat:'pm',name:'Plus & Minus bis 20',make:()=>plusMinus(20)},
+ {id:'pm100',cat:'pm',name:'Plus & Minus bis 100',make:()=>plusMinus(100)},
+ {id:'pm1000',cat:'pm',name:'Plus & Minus bis 1000',make:()=>{if(Math.random()<.4){const t=plusMinus(100);return[t[0].replace(/\d+/g,d=>d*10),t[1]*10]}return plusMinus(1000)}},
+ {id:'m10',cat:'m',name:'Minus bis 10',make:()=>minus(10)},
+ {id:'m20',cat:'m',name:'Minus bis 20',make:()=>minus(20)},
+ {id:'m100',cat:'m',name:'Minus bis 100',make:()=>minus(100)},
+ {id:'m1000',cat:'m',name:'Minus bis 1000',make:()=>{if(Math.random()<.4){const t=minus(100);return[t[0].replace(/\d+/g,d=>d*10),t[1]*10]}return minus(1000)}},
+ {id:'md1',cat:'md',name:'2er-, 5er-, 10er-Reihe',make:()=>timesDiv(SMALL)},
+ {id:'md2',cat:'md',name:'Alle Reihen (Einmaleins)',make:()=>timesDiv(ALL)},
+ {id:'md3',cat:'md',name:'Mit Zehnern (40 · 6)',make:()=>timesDiv(ALL,true)},
+ {id:'d1',cat:'d',name:'Durch: 2er, 5er, 10er',make:()=>divide(SMALL)},
+ {id:'d2',cat:'d',name:'Durch: alle Reihen',make:()=>divide(ALL)},
+ {id:'d3',cat:'d',name:'Durch mit Zehnern (240 : 6)',make:()=>divide(ALL,true)},
+ {id:'x1',cat:'x',name:'Mix leicht',make:()=>Math.random()<.5?plusMinus(20):timesDiv(SMALL)},
+ {id:'x2',cat:'x',name:'Mix mittel',make:()=>Math.random()<.5?plusMinus(100):timesDiv(ALL)},
+ {id:'x3',cat:'x',name:'Mix schwer',make:()=>Math.random()<.5?plusMinus(1000):timesDiv(ALL,Math.random()<.5)}];
+const starKey=(p,lv)=>p.id+'_'+LEVELS[lv].id;
 const N_TASKS=10;
 function makeSet(lv){const out=[],seen=new Set();let guard=0;while(out.length<N_TASKS&&guard++<500){const t=LEVELS[lv].make();if(!seen.has(t[0])){seen.add(t[0]);out.push(t)}}return out}
 
 function rechnenScene(p,lv){const tasks=makeSet(lv);let i=0,inp='',tries=0,mistakes=0,phase='ask',wait=0,shake=0,t=0,solved=0,earned=0,retried=0;
  const praise=['Super!','Toll gemacht!','Richtig!','Bravo, Malin!','Genau!','Spitze!'];let say='Tippe die Antwort ein.';
  function next(){i++;inp='';tries=0;if(i>=tasks.length)finish();else{phase='ask';say=['Und jetzt die nächste!','Weiter so!','Du schaffst das!'][ri(0,2)]}}
- function finish(){phase='done';earned=mistakes===0?3:mistakes<=2?2:1;const k=p.id+lv;if(!(save.stars[k]>=earned))save.stars[k]=earned;save.tickets[p.id]=(save.tickets[p.id]||0)+1;persist();fanfare()}
+ function finish(){phase='done';earned=mistakes===0?3:mistakes<=2?2:1;const k=starKey(p,lv);if(!(save.stars[k]>=earned))save.stars[k]=earned;save.tickets[p.id]=(save.tickets[p.id]||0)+1;persist();fanfare()}
  function ok(){if(phase!=='ask'||!inp)return;const cur=tasks[i];
   if(+inp===cur[1]){solved++;phase='right';wait=.8;say=praise[ri(0,praise.length-1)];ding()}
   else{tries++;mistakes++;shake=.4;beep(150,.25,'sawtooth');
