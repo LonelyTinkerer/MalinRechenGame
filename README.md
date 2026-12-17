@@ -6,8 +6,8 @@ Ein Rechen-Spiel für das Handy: Malin läuft durch Kirchberg (BE) und übt an d
 - **Skihang** → Belohnung: Ski-Slalom
 - **Kirche (Chor)** → Belohnung: Noten-Memory
 
-An jedem Ort gibt es 17 Übungen mit je 10 Aufgaben, in fünf Gruppen:
-Plus & Minus, nur Minus (je bis 10 / 20 / 100 / 1000, dazu Minus mit Zehnerübergang wie 43 − 7 und 104 − 8), Mal & Durch, nur Durch
+An jedem Ort gibt es 21 Übungen mit je 10 Aufgaben, in sechs Gruppen:
+Plus & Minus, nur Minus (je bis 10 / 20 / 100 / 1000), Übertrag (Minus mit Zehnerübergang: 13 − 5, 43 − 7, 152 − 8, 104 − 8), Mal & Durch, nur Durch
 (2er-/5er-/10er-Reihe, alle Reihen, mit Zehnern) und gemischt (leicht / mittel / schwer).
 Die Antwort wird mit dem Zahlenfeld eingetippt. Wer eine Übung schafft, bekommt Sterne und darf
 einmal das Belohnungs-Spiel spielen.

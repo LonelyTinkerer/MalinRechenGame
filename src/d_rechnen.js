@@ -5,7 +5,8 @@
 function minus(max){const lo=max<=10?2:max<=20?9:max<=100?20:200,a=ri(Math.max(2,lo),max),b=ri(1,a-1);return[a+' − '+b,a-b]}
 function plus(max){const lo=max<=20?1:max<=100?10:100,a=ri(lo,max-2),b=ri(1,max-a);return[a+' + '+b,a+b]}
 // big number minus a one-digit number that crosses a ten: 43 − 7, 104 − 8
-function borrow(max){const b=ri(2,9),big=max>100,tens=big?(Math.random()<.4?ri(1,9)*10:ri(10,99)):ri(2,9),a=tens*10+ri(0,b-1);return[a+' − '+b,a-b]}
+// hundreds=true always crosses a hundred: 203 − 6
+function borrow(max,hundreds){const b=ri(2,9),tens=hundreds?ri(1,9)*10:max<=20?1:max<=100?ri(2,9):(Math.random()<.3?ri(1,9)*10:ri(10,99)),a=tens*10+ri(0,b-1);return[a+' − '+b,a-b]}
 function plusMinus(max,minusShare){return Math.random()<(minusShare||.6)?minus(max):plus(max)}
 // times and division from the rows; tens=true multiplies one factor by 10 (40 · 6, 240 : 6)
 function times(rows,tens){let a=rows[ri(0,rows.length-1)],b=ri(1,10);if(tens)Math.random()<.5?a*=10:b*=10;return Math.random()<.5?[a+' · '+b,a*b]:[b+' · '+a,a*b]}
@@ -15,6 +16,7 @@ const SMALL=[2,5,10],ALL=[2,3,4,5,6,7,8,9,10];
 const CATS=[
  {id:'pm',tab:'+ und −',title:'Plus und Minus'},
  {id:'m',tab:'nur −',title:'Nur Minus'},
+ {id:'u',tab:'Übertrag',title:'Minus mit Zehnerübergang'},
  {id:'md',tab:'· und :',title:'Mal und Durch'},
  {id:'d',tab:'nur :',title:'Nur Durch'},
  {id:'x',tab:'Mix',title:'Alles gemischt'}];
@@ -26,9 +28,11 @@ const LEVELS=[
  {id:'m10',cat:'m',name:'Minus bis 10',make:()=>minus(10)},
  {id:'m20',cat:'m',name:'Minus bis 20',make:()=>minus(20)},
  {id:'m100',cat:'m',name:'Minus bis 100',make:()=>Math.random()<.3?borrow(100):minus(100)},
- {id:'mb100',cat:'m',name:'Mit Übertrag bis 100 (43 − 7)',make:()=>borrow(100)},
- {id:'mb1000',cat:'m',name:'Mit Übertrag bis 1000 (104 − 8)',make:()=>borrow(1000)},
  {id:'m1000',cat:'m',name:'Minus bis 1000',make:()=>{if(Math.random()<.3)return borrow(1000);if(Math.random()<.4){const t=minus(100);return[t[0].replace(/\d+/g,d=>d*10),t[1]*10]}return minus(1000)}},
+ {id:'mb20',cat:'u',name:'Bis 20 (13 − 5)',make:()=>borrow(20)},
+ {id:'mb100',cat:'u',name:'Bis 100 (43 − 7)',make:()=>borrow(100)},
+ {id:'mb1000',cat:'u',name:'Bis 1000 (152 − 8)',make:()=>borrow(1000)},
+ {id:'mbh',cat:'u',name:'Über den Hunderter (104 − 8)',make:()=>borrow(1000,true)},
  {id:'md1',cat:'md',name:'2er-, 5er-, 10er-Reihe',make:()=>timesDiv(SMALL)},
  {id:'md2',cat:'md',name:'Alle Reihen (Einmaleins)',make:()=>timesDiv(ALL)},
  {id:'md3',cat:'md',name:'Mit Zehnern (40 · 6)',make:()=>timesDiv(ALL,true)},

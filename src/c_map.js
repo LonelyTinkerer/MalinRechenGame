@@ -85,7 +85,7 @@ function placeScene(p){let t=0;return{draw(dt){t+=dt;placeBg(p,t);
  g.fillStyle='rgba(255,255,255,.82)';g.fillRect(0,52,W,560);
  const n=save.tickets[p.id]||0;
  const cat=save.cat||'pm';
- CATS.forEach((c,j)=>{const on=c.id===cat,x=8+j*93;btns.push({x,y:62,w:89,h:50,fn:()=>{save.cat=c.id;persist()}});rr(x,62,89,50,12,on?p.col:'#fff',p.col,3);text(c.tab,x+44.5,88,c.tab.length>4?17:24,on?'#fff':p.col)});
+ CATS.forEach((c,j)=>{const on=c.id===cat,x=6+j*78;btns.push({x,y:62,w:74,h:50,fn:()=>{save.cat=c.id;persist()}});rr(x,62,74,50,12,on?p.col:'#fff',p.col,3);text(c.tab,x+37,88,c.tab.length>5?14:20,on?'#fff':p.col)});
  text(CATS.find(c=>c.id===cat).title,240,140,24,'#14304a');
  const cnt=LEVELS.filter(M=>M.cat===cat).length,step=Math.min(90,384/cnt),bh=step-12;
  LEVELS.forEach((L,i)=>{if(L.cat!==cat)return;const k=LEVELS.filter((M,j)=>M.cat===cat&&j<i).length,y=164+k*step;button(L.name,14,y,320,bh,()=>go(rechnenScene(p,i)),p.col,19);stars(400,y+bh/2,save.stars[starKey(p,i)]||0,14)});
